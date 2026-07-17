@@ -1,0 +1,716 @@
+<title>Swarna Spa Treatment Finder</title>
+<style>
+  :root, :root[data-theme="dark"], :root[data-theme="light"]{
+    --ink: #2A2724;
+    --paper: #FAF8F4;
+    --card: #FFFFFF;
+    --moss: #7C9683;
+    --sunset: #BE7B56;
+    --gold: #A9824A;
+    --mist: #948C7E;
+    --line: rgba(42,39,36,0.10);
+    --shadow: rgba(42,39,36,0.14);
+    --font-display: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
+    --font-body: Optima, Candara, 'Noto Sans', -apple-system, system-ui, sans-serif;
+    --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  }
+  /* Deliberately single-theme: a hushed, pale spa palette that stays
+     consistent for guests regardless of their device's dark/light setting. */
+
+  *{box-sizing:border-box;}
+  body{margin:0;}
+  .app{
+    min-height:100vh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    display:flex; flex-direction:column;
+    position:relative;
+    overflow-x:hidden;
+  }
+  .ambient{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(60% 45% at 15% 0%, color-mix(in srgb, var(--sunset) 7%, transparent), transparent 70%),
+      radial-gradient(50% 40% at 100% 100%, color-mix(in srgb, var(--moss) 6%, transparent), transparent 70%);
+    animation: drift 26s ease-in-out infinite alternate;
+  }
+  @media (prefers-reduced-motion: reduce){ .ambient{ animation:none; } }
+  @keyframes drift{
+    0%{ opacity:.7; transform: translateY(0px); }
+    100%{ opacity:1; transform: translateY(14px); }
+  }
+
+  .bar{
+    position:relative; z-index:1;
+    display:flex; align-items:center; justify-content:space-between; gap:1rem;
+    padding: 1.4rem clamp(1.25rem, 4vw, 3rem) 0.6rem;
+  }
+  .brand{
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    letter-spacing: 0.02em;
+  }
+  .brand .sub{
+    display:block;
+    font-family: var(--font-body);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--mist);
+    margin-top: 0.15rem;
+  }
+  .trail{
+    display:flex; flex-wrap:wrap; gap:0.4rem; justify-content:flex-end;
+  }
+  .pill{
+    font-family: var(--font-body);
+    font-size: 0.72rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--card) 70%, transparent);
+    color: var(--mist);
+    cursor:pointer;
+    white-space: nowrap;
+  }
+  .pill:hover, .pill:focus-visible{ color: var(--ink); border-color: var(--sunset); }
+  .pill:focus-visible{ outline: 2px solid var(--sunset); outline-offset: 2px; }
+  .pill.restart{ color: var(--sunset); border-color: color-mix(in srgb, var(--sunset) 50%, var(--line)); }
+
+  .stage{
+    position:relative; z-index:1;
+    flex:1;
+    display:flex; align-items:center; justify-content:center;
+    padding: 1.5rem clamp(1.25rem, 4vw, 3rem) 3rem;
+  }
+  .card{
+    width:100%; max-width: 640px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 18px 40px -24px var(--shadow);
+    padding: clamp(1.75rem, 4vw, 2.75rem);
+    animation: rise 0.42s cubic-bezier(.2,.7,.3,1);
+  }
+  @keyframes rise{
+    from{ opacity:0; transform: translateY(10px); }
+    to{ opacity:1; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce){ .card{ animation:none; } }
+
+  .eyebrow{
+    font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--sunset); margin: 0 0 0.6rem;
+  }
+  h1.q{
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(1.4rem, 3.4vw, 1.9rem);
+    line-height: 1.25;
+    margin: 0 0 0.4rem;
+    text-wrap: balance;
+    color: var(--ink);
+  }
+  .qsub{
+    font-size: 0.92rem; color: var(--mist); margin: 0 0 1.6rem; max-width: 46ch;
+  }
+
+  .options{
+    display:flex; flex-direction:column; gap:0.65rem;
+  }
+  .opt{
+    text-align:left;
+    display:flex; flex-direction:column; gap:0.15rem;
+    padding: 0.95rem 1.15rem;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--paper) 40%, transparent);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 0.98rem;
+    cursor: pointer;
+    transition: border-color .15s ease, transform .15s ease, background .15s ease;
+  }
+  .opt:hover{ border-color: var(--sunset); transform: translateX(2px); }
+  .opt:focus-visible{ outline: 2px solid var(--sunset); outline-offset: 2px; }
+  .opt .lbl{ font-weight: 600; }
+  .opt .sub{ font-size: 0.82rem; color: var(--mist); }
+
+  /* result */
+  .tag{
+    font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--moss); margin: 0 0 0.5rem;
+  }
+  h1.result{
+    font-family: var(--font-display); font-weight:400;
+    font-size: clamp(1.9rem, 5vw, 2.6rem);
+    line-height: 1.1; margin: 0 0 1.1rem; text-wrap: balance;
+  }
+  .prices{
+    display:flex; flex-wrap:wrap; gap: 0.6rem 1.4rem;
+    padding: 0.9rem 0; margin-bottom: 1.1rem;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  }
+  .price{
+    display:flex; align-items:baseline; gap: 0.45rem;
+    font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  }
+  .price .dur{ font-size:0.82rem; color: var(--mist); }
+  .price .amt{ font-size:1.05rem; color: var(--gold); font-weight:600; }
+  .price .amt::before{ content:"IDR "; font-size:0.68rem; color:var(--mist); font-weight:400; }
+  .price .amt::after{ content:"k"; font-size: 0.75rem; color: var(--mist); font-weight:400; }
+
+  .desc{ font-size: 0.98rem; line-height:1.55; margin: 0 0 1.3rem; max-width: 58ch; }
+  .pair{
+    display:flex; gap:0.7rem; align-items:flex-start;
+    font-size: 0.88rem; color: var(--mist); line-height:1.5;
+    padding: 0.85rem 1rem; border-radius: 10px;
+    background: color-mix(in srgb, var(--moss) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--moss) 24%, var(--line));
+    margin-bottom: 1.6rem;
+  }
+  .pair .ico{ color: var(--moss); font-family: var(--font-display); font-style: italic; }
+
+  .actions{ display:flex; flex-wrap:wrap; gap: 0.7rem; }
+  .btn{
+    font-family: var(--font-body); font-size: 0.9rem; font-weight:600;
+    padding: 0.7rem 1.3rem; border-radius: 999px; cursor:pointer;
+    border: 1px solid var(--line); background: transparent; color: var(--ink);
+  }
+  .btn:hover, .btn:focus-visible{ border-color: var(--sunset); }
+  .btn:focus-visible{ outline: 2px solid var(--sunset); outline-offset: 2px; }
+  .btn.primary{
+    background: var(--sunset); border-color: var(--sunset); color: #fff;
+  }
+
+  .foot{
+    position:relative; z-index:1;
+    text-align:center; font-size: 0.72rem; color: var(--mist);
+    padding: 0 1rem 1.4rem;
+  }
+
+  @media (max-width: 480px){
+    .bar{ flex-direction:column; align-items:flex-start; gap:0.6rem; }
+    .trail{ justify-content:flex-start; }
+  }
+</style>
+
+<div class="app">
+  <div class="ambient"></div>
+  <header class="bar">
+    <div class="brand">Swarna Spa &amp; Wellness<span class="sub">Treatment Finder</span></div>
+    <nav class="trail" id="trail"></nav>
+  </header>
+  <main class="stage" id="stage"></main>
+  <footer class="foot">Prices shown are nett and inclusive of tax &amp; service. Ask our front desk for full menu details.</footer>
+</div>
+
+<script>
+(function(){
+  var RESULTS = {
+    deep_tissue: { title:"Deep Tissue Massage", tag:"Body · Pain &amp; tension relief",
+      prices:[["60'","320"],["90'","450"],["120'","550"]],
+      desc:"Targeted pressure reaches the inner layers of tight muscle, worked with our Pain Relief houseblend, a deeply therapeutic blend of peppermint, eucalyptus and rosemary.",
+      pair:"Add a 30' Foot Reflexology, and finish in the Wellness Area, free with any 60'+ treatment." },
+    hot_stone: { title:"Hot Stone Massage", tag:"Body · Warmth &amp; deep release",
+      prices:[["60'","250"],["90'","350"],["120'","450"]],
+      desc:"Water-heated basalt stones improve blood flow and melt away stubborn knots, a warmer, firmer take on relaxation.",
+      pair:"Follow with the Wellness Area's infrared sauna and cold plunge to finish the reset." },
+    aroma_lavender: { title:"Swarna Aromatherapy Massage: Lavender", tag:"Body · Stress relief &amp; deep calm",
+      prices:[["90'","380"],["120'","450"]],
+      desc:"Our signature massage with house-blended pure essential oils, tuned to your wellness goal: lavender for stress relief and deep calm.",
+      pair:"Add a Collagen Eye Mask (30') and unwind after in the Wellness Area." },
+    aroma_citrus: { title:"Swarna Aromatherapy Massage: Citrus", tag:"Body · Strengthen immunity",
+      prices:[["90'","380"],["120'","450"]],
+      desc:"Our signature massage with house-blended pure essential oils: citrus, chosen to strengthen immunity.",
+      pair:"Add a Collagen Eye Mask (30') and unwind after in the Wellness Area." },
+    aroma_lemongrass: { title:"Swarna Aromatherapy Massage: Lemongrass", tag:"Body · Uplift &amp; clarity",
+      prices:[["90'","380"],["120'","450"]],
+      desc:"Our signature massage with house-blended pure essential oils: lemongrass, for uplifting and clarifying energy.",
+      pair:"Add a Collagen Eye Mask (30') and unwind after in the Wellness Area." },
+    aroma_painrelief: { title:"Swarna Aromatherapy Massage: Pain Relief", tag:"Body · Ease muscle pain",
+      prices:[["90'","380"],["120'","450"]],
+      desc:"Our signature massage with house-blended pure essential oils: a deeply therapeutic blend of peppermint, eucalyptus and rosemary.",
+      pair:"If pain relief is the main goal, our Deep Tissue Massage may go even deeper. Ask reception." },
+    candle_massage: { title:"Candle Massage", tag:"Body · Cozy warmth ritual",
+      prices:[["60'","300"],["90'","420"],["120'","550"]],
+      desc:"A relaxing massage using warm candle oil. Choose Sandalwood, Lavender, Jasmine or Sweet Orange.",
+      pair:"Pairs beautifully with the Wellness Area's relaxation beds." },
+    lymphatic: { title:"Lymphatic Drainage", tag:"Body · De-bloat &amp; de-puff",
+      prices:[["120'","600"]],
+      desc:"Infrared sauna (15'), an invigorating coffee scrub (30') and 75' of massage using special Maderotherapy techniques, to reduce fluid retention and puffiness.",
+      pair:"Choose Refresh (orange &amp; lavender) or Recharge (spearmint &amp; eucalyptus) body butter." },
+    body_butter: { title:"Body Butter Massage", tag:"Body · Whole-body rehydration",
+      prices:[["60'","280"],["90'","400"],["120'","500"]],
+      desc:"Intense moisturizing and whole-body skin rejuvenation using our rich Swarna body butter: Refresh (orange &amp; lavender) or Recharge (spearmint &amp; eucalyptus).",
+      pair:"Add a 30' Body Scrub for extra polish before the massage." },
+    prenatal: { title:"Prenatal Massage", tag:"Body · Gentle, pregnancy-safe",
+      prices:[["60'","320"],["90'","450"]],
+      desc:"A gentle pregnancy massage using trimester-specific houseblended oils: Tropical Garden, Lavender or Lemongrass.",
+      pair:"Let our therapist know your trimester when booking." },
+    foot_reflexology: { title:"Foot Reflexology", tag:"Body · Quick foot relief",
+      prices:[["60'","200"],["90'","280"]],
+      desc:"Traditional foot massage targeting specific points to restore the body's natural balance.",
+      pair:"Can also be added to any 60'+ massage or facial as a 30' extra (120)." },
+    foot_therapy: { title:"Swarna Foot Therapy", tag:"Body · Full foot ritual",
+      prices:[["60'","250"],["90'","350"]],
+      desc:"Our signature foot ritual with ginger and peppermint oils, finished with a traditional Boreh herbal wrap to detox and soothe tired, aching feet.",
+      pair:"Best enjoyed before settling into the Wellness Area's relaxation beds." },
+
+    facial_deepcalm: { title:"Deep Calm Facial", tag:"Face · Stress-relief ritual",
+      prices:[["120'","450"]],
+      desc:"Lavender aromatherapy massage (75'), a lavender bud &amp; milk scrub (30'), finished with a lavender soak, the ultimate exhale.",
+      pair:"Add a Collagen Eye Mask for extra lift." },
+    facial_totalnourish: { title:"Total Nourish Facial", tag:"Face · Rehydrate &amp; replenish",
+      prices:[["120'","450"]],
+      desc:"Lemongrass aromatherapy massage (75'), a moringa &amp; pandan scrub (30'), finished with a moringa-lemongrass-pandan soak to rehydrate and replenish the skin barrier.",
+      pair:"Add a Face Mask upgrade: Moringa or Aloe Vera work well here." },
+    facial_recharge: { title:"Recharge &amp; Energize Facial", tag:"Face · De-puff &amp; brighten",
+      prices:[["120'","450"]],
+      desc:"Coffee or lemon aromatherapy massage (75'), a ground coffee scrub (30'), finished with a coffee-infused soak to reduce puffiness and dullness.",
+      pair:"Add a Collagen Eye Mask for extra de-puffing around the eyes." },
+    facial_glowup: { title:"Glow Up Facial", tag:"Face · Plump, radiant glow",
+      prices:[["120'","450"]],
+      desc:"Citrus-blend aromatherapy massage (75'), a pomegranate &amp; orange extract scrub (30'), finished with a pomegranate tea &amp; fresh flower soak for a plump, radiant complexion.",
+      pair:"Add a Vitamin C or Rose Face Mask to carry the glow further." },
+    facial_anua: { title:"ANUA™ High Frequency Peach Facial", tag:"Face · Oxygenate &amp; brighten",
+      prices:[["90'","850"]],
+      desc:"Peach extract serum with a high-frequency wand to stimulate and oxygenate the skin, plus ultrasound serum application to push actives deep into the skin.",
+      pair:"Pairs with our Beauty Goals package (+ Loreal Hair Spa) for 1000." },
+    facial_reveel: { title:"REVEEL™ Detox Anti-Aging Facial", tag:"Face · Detox &amp; anti-aging",
+      prices:[["90'","900"]],
+      desc:"REVEEL™ by MedSkin Solutions detox gel line combined with a high-frequency wand and ultrasound serum application, to restore the skin barrier and visibly improve skin.",
+      pair:"Ask about combining with Endymed for added contouring." },
+    facial_organic: { title:"Swarna Organic Natural Facial", tag:"Face · Gentle &amp; natural",
+      prices:[["60'","380"]],
+      desc:"Yoghurt cleanser, lemon toner, an oatmeal-honey scrub, massage and acupressure, cucumber mask and a honey face massage.",
+      pair:"Part of our Your Choice package with any 60' massage, for 600." },
+    facial_signature: { title:"Swarna Signature Facial", tag:"Face · Deep cleanse",
+      prices:[["60'","450"]],
+      desc:"Milk cleanser, refreshing toner, enzyme scrub and steam, extraction, relaxing face massage and acupressure, mask, sunscreen and serum.",
+      pair:"Add a Face Mask upgrade: Gold, Vitamin C, Moringa, Aloe Vera, Charcoal or Rose." },
+
+    hair_washdry: { title:"Wash &amp; Dry", tag:"Hair · Quick refresh",
+      prices:[["Short","150"],["Medium","170"],["Long","190"],["Extra Long","210"]],
+      desc:"A simple hair wash and blow-dry.",
+      pair:"Add a Makarizo Hair Spa if you have a little more time to spare." },
+    hair_makarizo: { title:"Makarizo Hair Spa", tag:"Hair · Essential nourish · 60'",
+      prices:[["Short","220"],["Medium","240"],["Long","260"],["Extra Long","280"]],
+      desc:"Wash, mask and serum by Makarizo™, finished with a head-and-shoulder massage and blow-dry.",
+      pair:"" },
+    hair_loreal: { title:"Loreal Hair Spa", tag:"Hair · Classic nourish · 60'",
+      prices:[["Short","250"],["Medium","270"],["Long","290"],["Extra Long","310"]],
+      desc:"Wash, mask and serum by Loreal Professionnel™, finished with a head-and-shoulder massage and blow-dry.",
+      pair:"" },
+    hair_argan: { title:"Argan Hair Spa", tag:"Hair · Deep nourish · 60'",
+      prices:[["Short","300"],["Medium","320"],["Long","340"],["Extra Long","360"]],
+      desc:"Wash, mask and serum from the Dancoly nourishing Argan line, finished with a head-and-shoulder massage and blow-dry.",
+      pair:"" },
+    hair_davines_signature: { title:"Davines OI Signature Spa", tag:"Hair · Sensory ritual · 120'",
+      prices:[["Short","350"],["Medium","370"],["Long","390"],["Extra Long","410"]],
+      desc:"An immersive ritual combining sound therapy, aromatherapy and intentional touch with Davines OI nourishment, for deep relaxation and visibly transformed hair.",
+      pair:"" },
+    hair_davines_blonde: { title:"Davines OI Blonde Silk Illumination", tag:"Hair · For blonde &amp; bleached hair · 120'",
+      prices:[["Short","400"],["Medium","420"],["Long","440"],["Extra Long","460"]],
+      desc:"A multi-sensory ritual for blonde, bleached or highlighted hair. Protects tone, enhances clarity and restores silk-like softness.",
+      pair:"" },
+
+    nails_express: { title:"Express Manicure/Pedicure", tag:"Nails · Quick tidy · 30'",
+      prices:[["Mani","120"],["Pedi","150"],["Both","250"]],
+      desc:"Clean, cut, shape and vitamin treatment. Polish not included.",
+      pair:"Add Regular or Gel Polish after." },
+    nails_spa: { title:"Spa Manicure/Pedicure", tag:"Nails · Full pampering · 60'",
+      prices:[["Mani","200"],["Pedi","240"],["Both","400"]],
+      desc:"Clean, cut, shape, scrub, massage, callus removal (pedicure) and mask. Polish not included.",
+      pair:"Add Regular or Gel Polish after." },
+    nails_regular_polish: { title:"Regular Polish", tag:"Nails · OPI · 30'",
+      prices:[["Mani","70"],["Pedi","90"],["Both","150"]],
+      desc:"Classic polish by OPI.", pair:"" },
+    nails_gel_polish: { title:"Gel Polish", tag:"Nails · Rigel™ · 30'",
+      prices:[["Mani","80"],["Pedi","100"],["Both","150"]],
+      desc:"Chip-resistant, everlasting shine with Rigel™ gel polish.", pair:"" },
+    nails_gelremoval: { title:"Gel Removal", tag:"Nails · 30'",
+      prices:[["Mani","50"],["Pedi","80"],["Both","120"]],
+      desc:"Removal of gel polish applied at a different salon.", pair:"" },
+
+    wax_half_leg: { title:"Half Leg Wax", tag:"Wax · Smooth &amp; hair-free",
+      prices:[["Half leg","150"]],
+      desc:"Smooth, precise waxing from knee to ankle for effortlessly bare skin.",
+      pair:"Add a Full Leg Wax instead if you'd like from thigh to ankle." },
+    wax_full_leg: { title:"Full Leg Wax", tag:"Wax · Smooth &amp; hair-free",
+      prices:[["Full leg","200"]],
+      desc:"Full-leg waxing from thigh to ankle, for smooth, long-lasting results.",
+      pair:"" },
+    wax_half_arms: { title:"Half Arms Wax", tag:"Wax · Smooth &amp; hair-free",
+      prices:[["Half arms","150"]],
+      desc:"Waxing from elbow to wrist for smooth, hair-free arms.",
+      pair:"" },
+    wax_full_arms: { title:"Full Arms Wax", tag:"Wax · Smooth &amp; hair-free",
+      prices:[["Full arms","200"]],
+      desc:"Full-arm waxing from shoulder to wrist for smooth, hair-free arms.",
+      pair:"" },
+    wax_under_arms: { title:"Under Arms Wax", tag:"Wax · Smooth &amp; hair-free",
+      prices:[["Under arms","150"]],
+      desc:"Quick underarm waxing for smooth, hair-free skin.",
+      pair:"" },
+    wax_brazilian: { title:"Brazilian Wax", tag:"Wax · Smooth &amp; hair-free",
+      prices:[["Brazilian","350"]],
+      desc:"Thorough intimate waxing for smooth, hair-free results.",
+      pair:"" },
+
+    endymed: { title:"Endymed Sculpt", tag:"Body Contouring · Non-invasive · 60' per area",
+      prices:[["Per area","500"]],
+      desc:"Patented 3DEEP Radiofrequency tightens skin, reduces wrinkles, boosts collagen and contours, with no pain, no downtime and immediate results.",
+      pair:"Ask about our Endymed Package: buy 5, receive 7." },
+    emsculpt: { title:"Emsculpt", tag:"Body Contouring · Build &amp; burn · 30' per area",
+      prices:[["Per area","2000"]],
+      desc:"Builds muscle and burns fat using Emsculpt technology: the equivalent of 24,000 sit-ups in a single session, with no pain and no downtime.",
+      pair:"Ask about our Emsculpt Package: buy 3, receive 4." },
+
+    unsure: { title:"Start with “Your Choice”", tag:"Not sure? This is the easy favorite.",
+      prices:[["120'","600"]],
+      desc:"Any 60' massage (Swarna Aromatherapy, Body Butter or Candle Massage) plus a 60' Swarna Organic Facial: the easiest way to try both body and face in one visit.",
+      pair:"Finish in the Wellness Area, free with any 60'+ treatment, or 250 for a day pass on its own." }
+  };
+
+  var TREE = {
+    start: {
+      title:"What brings you in today?",
+      subtitle:"Answer a couple of quick questions and we'll match you to a treatment from our menu.",
+      options:[
+        {label:"Sore muscles &amp; body tension", sub:"Massage &amp; body relief", next:"body_concern"},
+        {label:"Face &amp; skin glow", sub:"Facials", next:"face_goal"},
+        {label:"Hair TLC", sub:"Wash, spa &amp; rituals", next:"hair_need"},
+        {label:"Nails &amp; grooming", sub:"Manicure, pedicure, wax", next:"nails_need"},
+        {label:"Body sculpting", sub:"Endymed &amp; Emsculpt", next:"contour_goal"},
+        {label:"Not sure, just want to unwind", sub:"Let us suggest something easy", next:"result:unsure"}
+      ]
+    },
+    body_concern: {
+      title:"What's bothering you most today?",
+      options:[
+        {label:"Stiff, knotted muscles", next:"result:deep_tissue"},
+        {label:"Mental stress, need to switch off", next:"body_stress_style"},
+        {label:"Bloating or puffiness", next:"result:lymphatic"},
+        {label:"Dry, tired-looking skin all over", next:"result:body_butter"},
+        {label:"Tired, achy feet", next:"feet_style"},
+        {label:"Pregnant, gentle only please", next:"result:prenatal"}
+      ]
+    },
+    body_stress_style: {
+      title:"How do you like to relax?",
+      options:[
+        {label:"Warmth &amp; deep pressure from heated stones", next:"result:hot_stone"},
+        {label:"Light aromatherapy oils, let me pick a mood", next:"aroma_scent"},
+        {label:"Warm candle oil, a cozy ritual", next:"result:candle_massage"}
+      ]
+    },
+    aroma_scent: {
+      title:"Pick the mood you're after",
+      options:[
+        {label:"Calm &amp; de-stress", next:"result:aroma_lavender"},
+        {label:"Boost immunity", next:"result:aroma_citrus"},
+        {label:"Uplift &amp; clarity", next:"result:aroma_lemongrass"},
+        {label:"Ease muscle pain", next:"result:aroma_painrelief"}
+      ]
+    },
+    feet_style: {
+      title:"How much time &amp; pampering do your feet need?",
+      options:[
+        {label:"Just a targeted foot massage", next:"result:foot_reflexology"},
+        {label:"The full foot ritual, with herbal wrap", next:"result:foot_therapy"}
+      ]
+    },
+    face_goal: {
+      title:"What does your skin need most?",
+      options:[
+        {label:"Deep relaxation &amp; stress relief", next:"result:facial_deepcalm"},
+        {label:"Rehydrate &amp; replenish", next:"result:facial_totalnourish"},
+        {label:"De-puff &amp; brighten", next:"result:facial_recharge"},
+        {label:"Plump, radiant glow", next:"result:facial_glowup"},
+        {label:"An advanced concern (dullness, aging)", next:"face_advanced"},
+        {label:"First facial here, keep it classic", next:"face_classic"}
+      ]
+    },
+    face_advanced: {
+      title:"What's the priority?",
+      options:[
+        {label:"Oxygenate dull skin", next:"result:facial_anua"},
+        {label:"Detox &amp; anti-aging", next:"result:facial_reveel"}
+      ]
+    },
+    face_classic: {
+      title:"Natural &amp; gentle, or a deeper cleanse with extraction?",
+      options:[
+        {label:"Natural &amp; gentle", next:"result:facial_organic"},
+        {label:"Deep cleanse with extraction", next:"result:facial_signature"}
+      ]
+    },
+    hair_need: {
+      title:"What's your hair asking for?",
+      options:[
+        {label:"Just a wash &amp; blow-dry", next:"result:hair_washdry"},
+        {label:"Nourish &amp; de-stress my scalp", next:"hair_tier"},
+        {label:"A full sensory ritual, sound &amp; touch", next:"result:hair_davines_signature"},
+        {label:"Care for blonde or bleached hair", next:"result:hair_davines_blonde"}
+      ]
+    },
+    hair_tier: {
+      title:"Pick your level of indulgence",
+      options:[
+        {label:"Essential", sub:"Makarizo Hair Spa", next:"result:hair_makarizo"},
+        {label:"Classic", sub:"Loreal Hair Spa", next:"result:hair_loreal"},
+        {label:"Deep nourish", sub:"Argan Hair Spa", next:"result:hair_argan"}
+      ]
+    },
+    nails_need: {
+      title:"What are you after?",
+      options:[
+        {label:"Quick tidy, no polish", next:"result:nails_express"},
+        {label:"Full pampering treatment", next:"result:nails_spa"},
+        {label:"Just polish", next:"nails_polish_type"},
+        {label:"Remove old gel polish", next:"result:nails_gelremoval"},
+        {label:"Waxing", sub:"Smooth, hair-free skin", next:"wax_area"}
+      ]
+    },
+    nails_polish_type: {
+      title:"Regular polish, or gel for chip resistance?",
+      options:[
+        {label:"Regular polish", next:"result:nails_regular_polish"},
+        {label:"Gel polish", next:"result:nails_gel_polish"}
+      ]
+    },
+    wax_area: {
+      title:"Which area would you like waxed?",
+      options:[
+        {label:"Half leg", next:"result:wax_half_leg"},
+        {label:"Full leg", next:"result:wax_full_leg"},
+        {label:"Half arms", next:"result:wax_half_arms"},
+        {label:"Full arms", next:"result:wax_full_arms"},
+        {label:"Under arms", next:"result:wax_under_arms"},
+        {label:"Brazilian", next:"result:wax_brazilian"}
+      ]
+    },
+    contour_goal: {
+      title:"What's the goal?",
+      options:[
+        {label:"Tighten skin &amp; reduce wrinkles", next:"result:endymed"},
+        {label:"Build muscle &amp; burn fat", next:"result:emsculpt"}
+      ]
+    }
+  };
+
+  var stage = document.getElementById('stage');
+  var trailEl = document.getElementById('trail');
+  var path = [];
+  var current = 'intro';
+
+  function choose(next, label){
+    path.push({ nodeId: current, label: label });
+    current = next;
+    render();
+  }
+
+  function goBackTo(index){
+    current = path[index].nodeId;
+    path = path.slice(0, index);
+    render();
+  }
+
+  function restart(){
+    path = [];
+    current = 'intro';
+    render();
+  }
+
+  function renderTrail(){
+    trailEl.innerHTML = '';
+    if(path.length){
+      var restartBtn = document.createElement('button');
+      restartBtn.className = 'pill restart';
+      restartBtn.type = 'button';
+      restartBtn.textContent = 'Start over';
+      restartBtn.addEventListener('click', restart);
+      trailEl.appendChild(restartBtn);
+    }
+    path.forEach(function(step, i){
+      var b = document.createElement('button');
+      b.className = 'pill';
+      b.type = 'button';
+      b.textContent = step.label;
+      b.title = 'Change this answer';
+      b.addEventListener('click', function(){ goBackTo(i); });
+      trailEl.appendChild(b);
+    });
+  }
+
+  function renderIntro(){
+    var card = document.createElement('div');
+    card.className = 'card';
+
+    var eyebrow = document.createElement('p');
+    eyebrow.className = 'eyebrow';
+    eyebrow.textContent = 'Treatment finder';
+    card.appendChild(eyebrow);
+
+    var h1 = document.createElement('h1');
+    h1.className = 'q';
+    h1.textContent = 'Not sure what to book?';
+    card.appendChild(h1);
+
+    var sub = document.createElement('p');
+    sub.className = 'qsub';
+    sub.textContent = "Answer a few quick questions about how you're feeling and what you're after, and we'll match you to a treatment from our menu: massage, facial, hair, nails or body sculpting.";
+    card.appendChild(sub);
+
+    var actions = document.createElement('div');
+    actions.className = 'actions';
+    var startBtn = document.createElement('button');
+    startBtn.className = 'btn primary';
+    startBtn.type = 'button';
+    startBtn.textContent = 'Start the quiz';
+    startBtn.addEventListener('click', function(){ current = 'start'; render(); });
+    actions.appendChild(startBtn);
+    card.appendChild(actions);
+
+    stage.innerHTML = '';
+    stage.appendChild(card);
+    startBtn.focus();
+  }
+
+  function renderQuestion(node){
+    var card = document.createElement('div');
+    card.className = 'card';
+
+    var eyebrow = document.createElement('p');
+    eyebrow.className = 'eyebrow';
+    eyebrow.textContent = path.length ? 'Question ' + (path.length + 1) : "Let's begin";
+    card.appendChild(eyebrow);
+
+    var h1 = document.createElement('h1');
+    h1.className = 'q';
+    h1.innerHTML = node.title;
+    card.appendChild(h1);
+
+    if(node.subtitle){
+      var sub = document.createElement('p');
+      sub.className = 'qsub';
+      sub.innerHTML = node.subtitle;
+      card.appendChild(sub);
+    }
+
+    var opts = document.createElement('div');
+    opts.className = 'options';
+    node.options.forEach(function(opt){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt';
+      var lbl = document.createElement('span');
+      lbl.className = 'lbl';
+      lbl.innerHTML = opt.label;
+      b.appendChild(lbl);
+      if(opt.sub){
+        var s = document.createElement('span');
+        s.className = 'sub';
+        s.innerHTML = opt.sub;
+        b.appendChild(s);
+      }
+      b.addEventListener('click', function(){
+        choose(opt.next, opt.label.replace(/<[^>]+>/g,''));
+      });
+      opts.appendChild(b);
+    });
+    card.appendChild(opts);
+    stage.innerHTML = '';
+    stage.appendChild(card);
+  }
+
+  function renderResult(key){
+    var r = RESULTS[key];
+    var card = document.createElement('div');
+    card.className = 'card';
+
+    var tag = document.createElement('p');
+    tag.className = 'tag';
+    tag.innerHTML = r.tag;
+    card.appendChild(tag);
+
+    var h1 = document.createElement('h1');
+    h1.className = 'result';
+    h1.innerHTML = r.title;
+    card.appendChild(h1);
+
+    var prices = document.createElement('div');
+    prices.className = 'prices';
+    r.prices.forEach(function(p){
+      var row = document.createElement('div');
+      row.className = 'price';
+      var dur = document.createElement('span');
+      dur.className = 'dur';
+      dur.textContent = p[0];
+      var amt = document.createElement('span');
+      amt.className = 'amt';
+      amt.textContent = p[1];
+      row.appendChild(dur);
+      row.appendChild(amt);
+      prices.appendChild(row);
+    });
+    card.appendChild(prices);
+
+    var desc = document.createElement('p');
+    desc.className = 'desc';
+    desc.innerHTML = r.desc;
+    card.appendChild(desc);
+
+    if(r.pair){
+      var pair = document.createElement('div');
+      pair.className = 'pair';
+      var ico = document.createElement('span');
+      ico.className = 'ico';
+      ico.textContent = '✦';
+      var txt = document.createElement('span');
+      txt.innerHTML = r.pair;
+      pair.appendChild(ico);
+      pair.appendChild(txt);
+      card.appendChild(pair);
+    }
+
+    var actions = document.createElement('div');
+    actions.className = 'actions';
+
+    if(key === 'unsure'){
+      var more = document.createElement('button');
+      more.className = 'btn primary';
+      more.type = 'button';
+      more.textContent = 'Actually, tell me more';
+      more.addEventListener('click', function(){ choose('start', 'Not sure'); current = 'start'; path = []; render(); });
+      actions.appendChild(more);
+    }
+
+    var retake = document.createElement('button');
+    retake.className = key === 'unsure' ? 'btn' : 'btn primary';
+    retake.type = 'button';
+    retake.textContent = 'Retake the quiz';
+    retake.addEventListener('click', restart);
+    actions.appendChild(retake);
+
+    card.appendChild(actions);
+    stage.innerHTML = '';
+    stage.appendChild(card);
+  }
+
+  function render(){
+    renderTrail();
+    if(current === 'intro'){
+      renderIntro();
+    } else if(current.indexOf('result:') === 0){
+      renderResult(current.slice(7));
+    } else {
+      renderQuestion(TREE[current]);
+    }
+  }
+
+  render();
+})();
+</script>
